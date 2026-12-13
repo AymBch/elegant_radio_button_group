@@ -1,30 +1,28 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility that Flutter provides. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
+import 'package:elegant_radio_button_group/elegant_radio_button_group.dart';
 import 'package:example/main.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+  testWidgets('tapping a button or its label selects the plan', (
+    WidgetTester tester,
+  ) async {
+    Plan? selected() => tester
+        .widget<RadioGroup<Plan>>(find.byType(RadioGroup<Plan>))
+        .groupValue;
+
     await tester.pumpWidget(const MyApp());
+    expect(selected(), Plan.free);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    await tester.tap(find.byType(ElegantRadioButton<Plan>).at(1));
+    await tester.pumpAndSettle();
+    expect(selected(), Plan.pro);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    await tester.tap(find.text('Team (its own color)'));
+    await tester.pumpAndSettle();
+    expect(selected(), Plan.team);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.tap(find.text('Enterprise (disabled)'));
+    expect(selected(), Plan.team);
   });
 }

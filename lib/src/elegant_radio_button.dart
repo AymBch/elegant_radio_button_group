@@ -1,25 +1,39 @@
-import 'package:elegant_radio_button_group/src/radio_button_painter.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import 'radio_button_painter.dart';
+
+/// A radio button drawn as a solid dot, with a ring that grows around it when
+/// it is selected.
+///
+/// The button does not hold the selection itself. Put it under a [RadioGroup]
+/// of the same type, which holds the selected value and reports changes:
+///
+/// ```dart
+/// RadioGroup<int>(
+///   groupValue: selected,
+///   onChanged: (int? value) => setState(() => selected = value),
+///   child: const Row(
+///     children: <Widget>[
+///       ElegantRadioButton<int>(value: 1),
+///       ElegantRadioButton<int>(value: 2),
+///     ],
+///   ),
+/// )
+/// ```
+///
+/// A [RadioGroup] also adds arrow-key navigation and tells screen readers that
+/// the buttons belong together. Without one, pass [groupValue] and [onChanged]
+/// to every button instead.
+///
+/// Anything not set here comes from the nearest [RadioTheme], then from the
+/// [Theme].
 class ElegantRadioButton<T> extends StatefulWidget {
-  /// Creates a elegant design radio button.
-  ///
-  /// The radio button itself does not maintain any state. Instead, when the
-  /// radio button is selected, the widget calls the [onChanged] callback. Most
-  /// widgets that use a radio button will listen for the [onChanged] callback
-  /// and rebuild the radio button with a new [groupValue] to update the visual
-  /// appearance of the radio button.
-  ///
-  /// The following arguments are required:
-  ///
-  /// * [value] and [groupValue] together determine whether the radio button is
-  ///   selected.
-  /// * [onChanged] is called when the user selects this radio button.
+  /// Creates an elegant radio button.
   const ElegantRadioButton({
-    Key? key,
+    super.key,
     required this.value,
-    required this.groupValue,
-    required this.onChanged,
+    this.groupValue,
+    this.onChanged,
     this.mouseCursor,
     this.toggleable = false,
     this.activeColor,
@@ -32,409 +46,298 @@ class ElegantRadioButton<T> extends StatefulWidget {
     this.visualDensity,
     this.focusNode,
     this.autofocus = false,
-  }) : super(key: key);
+    this.enabled,
+  });
 
   /// The value represented by this radio button.
   final T value;
 
-  /// The currently selected value for a group of radio buttons.
+  /// The currently selected value of the group.
   ///
-  /// This radio button is considered selected if its [value] matches the
-  /// [groupValue].
+  /// This button is selected when [value] equals [groupValue]. Ignored when
+  /// there is a [RadioGroup] of the same type above this button.
   final T? groupValue;
 
-  /// Called when the user selects this radio button.
+  /// Called with [value] when the user selects this button, or with null when
+  /// they clear it (see [toggleable]).
   ///
-  /// The radio button passes [value] as a parameter to this callback. The radio
-  /// button does not actually change state until the parent widget rebuilds the
-  /// radio button with the new [groupValue].
+  /// Not called when the button is already selected, unless it is [toggleable].
+  /// Ignored when there is a [RadioGroup] of the same type above this button.
   ///
-  /// If null, the radio button will be displayed as disabled.
-  ///
-  /// The provided callback will not be invoked if this radio button is already
-  /// selected.
-  ///
-  /// The callback provided to [onChanged] should update the state of the parent
-  /// [StatefulWidget] using the [State.setState] method, so that the parent
-  /// gets rebuilt; for example:
-  ///
-  /// ```dart
-  /// Radio<SingingCharacter>(
-  ///   value: SingingCharacter.lafayette,
-  ///   groupValue: _character,
-  ///   onChanged: (SingingCharacter newValue) {
-  ///     setState(() {
-  ///       _character = newValue;
-  ///     });
-  ///   },
-  /// )
-  /// ```
+  /// If this is null and there is no [RadioGroup], the button is disabled.
   final ValueChanged<T?>? onChanged;
 
-  /// {@template flutter.material.radio.mouseCursor}
-  /// The cursor for a mouse pointer when it enters or is hovering over the
-  /// widget.
+  /// The cursor shown when a mouse pointer is over this button.
   ///
-  /// If [mouseCursor] is a [MaterialStateProperty<MouseCursor>],
-  /// [MaterialStateProperty.resolve] is used for the following [MaterialState]s:
-  ///
-  ///  * [MaterialState.selected].
-  ///  * [MaterialState.hovered].
-  ///  * [MaterialState.focused].
-  ///  * [MaterialState.disabled].
-  /// {@endtemplate}
-  ///
-  /// If null, then the value of [RadioThemeData.mouseCursor] is used.
-  /// If that is also null, then [MaterialStateMouseCursor.clickable] is used.
-  ///
-  /// See also:
-  ///
-  ///  * [MaterialStateMouseCursor], a [MouseCursor] that implements
-  ///    `MaterialStateProperty` which is used in APIs that need to accept
-  ///    either a [MouseCursor] or a [MaterialStateProperty<MouseCursor>].
+  /// A [WidgetStateMouseCursor] is resolved for the selected, hovered, focused
+  /// and disabled states. Defaults to [RadioThemeData.mouseCursor], then to
+  /// [WidgetStateMouseCursor.adaptiveClickable].
   final MouseCursor? mouseCursor;
 
-  /// Set to true if this radio button is allowed to be returned to an
-  /// indeterminate state by selecting it again when selected.
+  /// Whether selecting this button again clears the selection.
   ///
-  /// To indicate returning to an indeterminate state, [onChanged] will be
-  /// called with null.
-  ///
-  /// If true, [onChanged] can be called with [value] when selected while
-  /// [groupValue] != [value], or with null when selected again while
-  /// [groupValue] == [value].
-  ///
-  /// If false, [onChanged] will be called with [value] when it is selected
-  /// while [groupValue] != [value], and only by selecting another radio button
-  /// in the group (i.e. changing the value of [groupValue]) can this radio
-  /// button be unselected.
-  ///
-  /// The default is false.
-  ///
-  /// {@tool dartpad --template=stateful_widget_scaffold}
-  /// This example shows how to enable deselecting a radio button by setting the
-  /// [toggleable] attribute.
-  ///
-  /// ```dart
-  /// int? groupValue;
-  /// static const List<String> selections = <String>[
-  ///   'Hercules Mulligan',
-  ///   'Eliza Hamilton',
-  ///   'Philip Schuyler',
-  ///   'Maria Reynolds',
-  ///   'Samuel Seabury',
-  /// ];
-  ///
-  /// @override
-  /// Widget build(BuildContext context) {
-  ///   return Scaffold(
-  ///     body: ListView.builder(
-  ///       itemBuilder: (BuildContext context, int index) {
-  ///         return Row(
-  ///           mainAxisSize: MainAxisSize.min,
-  ///           crossAxisAlignment: CrossAxisAlignment.center,
-  ///           children: <Widget>[
-  ///             Radio<int>(
-  ///                 value: index,
-  ///                 groupValue: groupValue,
-  ///                 // TRY THIS: Try setting the toggleable value to false and
-  ///                 // see how that changes the behavior of the widget.
-  ///                 toggleable: true,
-  ///                 onChanged: (int? value) {
-  ///                   setState(() {
-  ///                     groupValue = value;
-  ///                   });
-  ///                 }),
-  ///             Text(selections[index]),
-  ///           ],
-  ///         );
-  ///       },
-  ///       itemCount: selections.length,
-  ///     ),
-  ///   );
-  /// }
-  /// ```
-  /// {@end-tool}
+  /// When it does, the group value is reported as null. Defaults to false.
   final bool toggleable;
 
-  /// The color to use when this radio button is selected.
+  /// The color of this button when it is selected and enabled.
   ///
-  /// Defaults to [ThemeData.toggleableActiveColor].
-  ///
-  /// If [fillColor] returns a non-null color in the [MaterialState.selected]
-  /// state, it will be used instead of this color.
+  /// [fillColor] wins over this color when it resolves to a non-null color.
   final Color? activeColor;
 
-  /// {@template flutter.material.radio.fillColor}
-  /// The color that fills the radio button, in all [MaterialState]s.
+  /// The color of this button in each [WidgetState].
   ///
-  /// Resolves in the following states:
-  ///  * [MaterialState.selected].
-  ///  * [MaterialState.hovered].
-  ///  * [MaterialState.focused].
-  ///  * [MaterialState.disabled].
-  /// {@endtemplate}
-  ///
-  /// If null, then the value of [activeColor] is used in the selected state. If
-  /// that is also null, then the value of [RadioThemeData.fillColor] is used.
-  /// If that is also null, then [ThemeData.disabledColor] is used in
-  /// the disabled state, [ThemeData.toggleableActiveColor] is used in the
-  /// selected state, and [ThemeData.unselectedWidgetColor] is used in the
-  /// default state.
-  final MaterialStateProperty<Color?>? fillColor;
+  /// Where this resolves to null, the color comes from [activeColor], then
+  /// [RadioThemeData.fillColor], then the [Theme].
+  final WidgetStateProperty<Color?>? fillColor;
 
-  /// {@template flutter.material.radio.materialTapTargetSize}
-  /// Configures the minimum size of the tap target.
-  /// {@endtemplate}
+  /// The size of the tap target.
   ///
-  /// If null, then the value of [RadioThemeData.materialTapTargetSize] is used.
-  /// If that is also null, then the value of [ThemeData.materialTapTargetSize]
-  /// is used.
-  ///
-  /// See also:
-  ///
-  ///  * [MaterialTapTargetSize], for a description of how this affects tap targets.
+  /// Defaults to [RadioThemeData.materialTapTargetSize], then to
+  /// [ThemeData.materialTapTargetSize].
   final MaterialTapTargetSize? materialTapTargetSize;
 
-  /// {@template flutter.material.radio.visualDensity}
-  /// Defines how compact the radio's layout will be.
-  /// {@endtemplate}
+  /// How compact the layout of this button is.
   ///
-  /// {@macro flutter.material.themedata.visualDensity}
-  ///
-  /// If null, then the value of [RadioThemeData.visualDensity] is used. If that
-  /// is also null, then the value of [ThemeData.visualDensity] is used.
-  ///
-  /// See also:
-  ///
-  ///  * [ThemeData.visualDensity], which specifies the [visualDensity] for all
-  ///    widgets within a [Theme].
+  /// Defaults to [RadioThemeData.visualDensity], then to
+  /// [ThemeData.visualDensity].
   final VisualDensity? visualDensity;
 
-  /// The color for the radio's [Material] when it has the input focus.
+  /// The color of the splash when this button has the keyboard focus.
   ///
-  /// If [overlayColor] returns a non-null color in the [MaterialState.focused]
-  /// state, it will be used instead.
-  ///
-  /// If null, then the value of [RadioThemeData.overlayColor] is used in the
-  /// focused state. If that is also null, then the value of
-  /// [ThemeData.focusColor] is used.
+  /// [overlayColor] wins over this color in the focused state.
   final Color? focusColor;
 
-  /// The color for the radio's [Material] when a pointer is hovering over it.
+  /// The color of the splash when a pointer hovers over this button.
   ///
-  /// If [overlayColor] returns a non-null color in the [MaterialState.hovered]
-  /// state, it will be used instead.
-  ///
-  /// If null, then the value of [RadioThemeData.overlayColor] is used in the
-  /// hovered state. If that is also null, then the value of
-  /// [ThemeData.hoverColor] is used.
+  /// [overlayColor] wins over this color in the hovered state.
   final Color? hoverColor;
 
-  /// {@template flutter.material.radio.overlayColor}
-  /// The color for the checkbox's [Material].
+  /// The color of the splash in the pressed, hovered and focused states.
   ///
-  /// Resolves in the following states:
-  ///  * [MaterialState.pressed].
-  ///  * [MaterialState.selected].
-  ///  * [MaterialState.hovered].
-  ///  * [MaterialState.focused].
-  /// {@endtemplate}
-  ///
-  /// If null, then the value of [activeColor] with alpha
-  /// [kRadialReactionAlpha], [focusColor] and [hoverColor] is used in the
-  /// pressed, focused and hovered state. If that is also null,
-  /// the value of [RadioThemeData.overlayColor] is used. If that is also null,
-  /// then the value of [ThemeData.toggleableActiveColor] with alpha
-  /// [kRadialReactionAlpha], [ThemeData.focusColor] and [ThemeData.hoverColor]
-  /// is used in the pressed, focused and hovered state.
-  final MaterialStateProperty<Color?>? overlayColor;
+  /// Where this resolves to null, the color comes from [focusColor] or
+  /// [hoverColor], then [RadioThemeData.overlayColor], then a faint version of
+  /// the button's color.
+  final WidgetStateProperty<Color?>? overlayColor;
 
-  /// {@template flutter.material.radio.splashRadius}
-  /// The splash radius of the circular [Material] ink response.
-  /// {@endtemplate}
+  /// The radius of the splash.
   ///
-  /// If null, then the value of [RadioThemeData.splashRadius] is used. If that
-  /// is also null, then [kRadialReactionRadius] is used.
+  /// Defaults to [RadioThemeData.splashRadius], then to
+  /// [kRadialReactionRadius].
   final double? splashRadius;
 
-  /// {@macro flutter.widgets.Focus.focusNode}
+  /// The focus node of this button. One is created if this is null.
   final FocusNode? focusNode;
 
-  /// {@macro flutter.widgets.Focus.autofocus}
+  /// Whether this button takes the focus when nothing else in its scope has it.
   final bool autofocus;
 
-  bool get _selected => value == groupValue;
+  /// Whether the user can interact with this button.
+  ///
+  /// Defaults to true when there is a [RadioGroup] above or an [onChanged]
+  /// callback. Set it to false to disable one button of a group.
+  final bool? enabled;
 
   @override
   State<ElegantRadioButton<T>> createState() => _ElegantRadioButtonState<T>();
 }
 
-class _ElegantRadioButtonState<T> extends State<ElegantRadioButton<T>>
-    with TickerProviderStateMixin, ToggleableStateMixin {
-  final RadioButtonPainter painter = RadioButtonPainter();
-  void _handleChanged(bool? selected) {
-    if (selected == null) {
-      widget.onChanged!(null);
-      return;
-    }
-    if (selected) {
-      widget.onChanged!(widget.value);
-    }
-  }
-
-  @override
-  void didUpdateWidget(ElegantRadioButton<T> oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget._selected != oldWidget._selected) {
-      animateToValue();
-    }
-  }
+class _ElegantRadioButtonState<T> extends State<ElegantRadioButton<T>> {
+  FocusNode? _internalFocusNode;
+  late final _StandaloneRegistry<T> _standaloneRegistry =
+      _StandaloneRegistry<T>(this);
 
   @override
   void dispose() {
-    // _painter.dispose();
+    _internalFocusNode?.dispose();
     super.dispose();
   }
 
   @override
-  ValueChanged<bool?>? get onChanged =>
-      widget.onChanged != null ? _handleChanged : null;
+  Widget build(BuildContext context) {
+    final RadioGroupRegistry<T>? group = RadioGroup.maybeOf<T>(context);
+    final bool canChange = group != null || widget.onChanged != null;
+    assert(
+      widget.enabled != true || canChange,
+      'An enabled ElegantRadioButton<$T> needs a RadioGroup<$T> above it or an '
+      'onChanged callback.',
+    );
+    final RadioThemeData radioTheme = RadioTheme.of(context);
 
-  @override
-  bool get tristate => widget.toggleable;
-
-  @override
-  bool? get value => widget._selected;
-
-  MaterialStateProperty<Color?> get _widgetFillColor {
-    return MaterialStateProperty.resolveWith((Set<MaterialState> states) {
-      if (states.contains(MaterialState.disabled)) {
-        return null;
-      }
-      if (states.contains(MaterialState.selected)) {
-        return widget.activeColor;
-      }
-      return null;
-    });
+    return RawRadio<T>(
+      value: widget.value,
+      groupRegistry: group ?? _standaloneRegistry,
+      enabled: widget.enabled ?? canChange,
+      toggleable: widget.toggleable,
+      focusNode: widget.focusNode ?? (_internalFocusNode ??= FocusNode()),
+      autofocus: widget.autofocus,
+      mouseCursor: WidgetStateProperty.resolveWith<MouseCursor>(
+        (Set<WidgetState> states) =>
+            WidgetStateProperty.resolveAs<MouseCursor?>(
+              widget.mouseCursor,
+              states,
+            ) ??
+            radioTheme.mouseCursor?.resolve(states) ??
+            WidgetStateMouseCursor.adaptiveClickable.resolve(states),
+      ),
+      builder: (BuildContext context, ToggleableStateMixin state) =>
+          _ElegantRadioPaint(button: widget, state: state),
+    );
   }
+}
 
-  MaterialStateProperty<Color> get _defaultFillColor {
-    final ThemeData themeData = Theme.of(context);
-    return MaterialStateProperty.resolveWith((Set<MaterialState> states) {
-      if (states.contains(MaterialState.disabled)) {
-        return themeData.disabledColor;
-      }
-      if (states.contains(MaterialState.selected)) {
-        return themeData.toggleableActiveColor;
-      }
-      return themeData.unselectedWidgetColor;
-    });
+/// Feeds [ElegantRadioButton.groupValue] and [ElegantRadioButton.onChanged] to
+/// a button that has no [RadioGroup] above it.
+class _StandaloneRegistry<T> extends RadioGroupRegistry<T> {
+  _StandaloneRegistry(this._state);
+
+  final _ElegantRadioButtonState<T> _state;
+
+  @override
+  T? get groupValue => _state.widget.groupValue;
+
+  @override
+  ValueChanged<T?> get onChanged => _state.widget.onChanged!;
+
+  @override
+  void registerClient(RadioClient<T> radio) {}
+
+  @override
+  void unregisterClient(RadioClient<T> radio) {}
+}
+
+class _ElegantRadioPaint extends StatefulWidget {
+  const _ElegantRadioPaint({required this.button, required this.state});
+
+  final ElegantRadioButton<Object?> button;
+  final ToggleableStateMixin state;
+
+  @override
+  State<_ElegantRadioPaint> createState() => _ElegantRadioPaintState();
+}
+
+class _ElegantRadioPaintState extends State<_ElegantRadioPaint> {
+  final RadioButtonPainter _painter = RadioButtonPainter();
+
+  @override
+  void dispose() {
+    _painter.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    assert(debugCheckHasMaterial(context));
-    final ThemeData themeData = Theme.of(context);
-    final MaterialTapTargetSize effectiveMaterialTapTargetSize =
-        widget.materialTapTargetSize ??
-            themeData.radioTheme.materialTapTargetSize ??
-            themeData.materialTapTargetSize;
-    final VisualDensity effectiveVisualDensity = widget.visualDensity ??
-        themeData.radioTheme.visualDensity ??
-        themeData.visualDensity;
-    Size size;
-    switch (effectiveMaterialTapTargetSize) {
-      case MaterialTapTargetSize.padded:
-        size = const Size(kMinInteractiveDimension, kMinInteractiveDimension);
-        break;
-      case MaterialTapTargetSize.shrinkWrap:
-        size = const Size(
-            kMinInteractiveDimension - 8.0, kMinInteractiveDimension - 8.0);
-        break;
+    final ElegantRadioButton<Object?> button = widget.button;
+    final ToggleableStateMixin toggleable = widget.state;
+    final ThemeData theme = Theme.of(context);
+    final RadioThemeData radioTheme = RadioTheme.of(context);
+
+    // The painter blends between the selected and unselected colors, so both
+    // are resolved whatever the current state is.
+    final Set<WidgetState> states = toggleable.states;
+    final Set<WidgetState> active = <WidgetState>{
+      ...states,
+      WidgetState.selected,
+    };
+    final Set<WidgetState> inactive = <WidgetState>{...states}
+      ..remove(WidgetState.selected);
+
+    Color fill(Set<WidgetState> states) {
+      final bool usesActiveColor =
+          states.contains(WidgetState.selected) &&
+          !states.contains(WidgetState.disabled);
+      return button.fillColor?.resolve(states) ??
+          (usesActiveColor ? button.activeColor : null) ??
+          radioTheme.fillColor?.resolve(states) ??
+          _defaultFill(theme, states);
     }
-    size += effectiveVisualDensity.baseSizeAdjustment;
 
-    final MaterialStateProperty<MouseCursor> effectiveMouseCursor =
-        MaterialStateProperty.resolveWith<MouseCursor>(
-            (Set<MaterialState> states) {
-      return MaterialStateProperty.resolveAs<MouseCursor?>(
-              widget.mouseCursor, states) ??
-          themeData.radioTheme.mouseCursor?.resolve(states) ??
-          MaterialStateProperty.resolveAs<MouseCursor>(
-              MaterialStateMouseCursor.clickable, states);
+    Color overlay(Set<WidgetState> states, {Color? color, Color? fallback}) {
+      return button.overlayColor?.resolve(states) ??
+          color ??
+          radioTheme.overlayColor?.resolve(states) ??
+          fallback ??
+          fill(states).withAlpha(kRadialReactionAlpha);
+    }
+
+    final Color activePressed = overlay(<WidgetState>{
+      ...active,
+      WidgetState.pressed,
     });
+    final Color inactivePressed = overlay(<WidgetState>{
+      ...inactive,
+      WidgetState.pressed,
+    });
+    Color hover = overlay(
+      <WidgetState>{...states, WidgetState.hovered},
+      color: button.hoverColor,
+      fallback: theme.hoverColor,
+    );
+    Color focus = overlay(
+      <WidgetState>{...states, WidgetState.focused},
+      color: button.focusColor,
+      fallback: theme.focusColor,
+    );
+    if (toggleable.downPosition != null) {
+      // While pressed, the press color replaces the hover and focus colors.
+      hover = focus = states.contains(WidgetState.selected)
+          ? activePressed
+          : inactivePressed;
+    }
 
-    // Colors need to be resolved in selected and non selected states separately
-    // so that they can be lerped between.
-    final Set<MaterialState> activeStates = states..add(MaterialState.selected);
-    final Set<MaterialState> inactiveStates = states
-      ..remove(MaterialState.selected);
-    final Color effectiveActiveColor =
-        widget.fillColor?.resolve(activeStates) ??
-            _widgetFillColor.resolve(activeStates) ??
-            themeData.radioTheme.fillColor?.resolve(activeStates) ??
-            _defaultFillColor.resolve(activeStates);
-    final Color effectiveInactiveColor =
-        widget.fillColor?.resolve(inactiveStates) ??
-            _widgetFillColor.resolve(inactiveStates) ??
-            themeData.radioTheme.fillColor?.resolve(inactiveStates) ??
-            _defaultFillColor.resolve(inactiveStates);
+    final MaterialTapTargetSize tapTargetSize =
+        button.materialTapTargetSize ??
+        radioTheme.materialTapTargetSize ??
+        theme.materialTapTargetSize;
+    final VisualDensity visualDensity =
+        button.visualDensity ?? radioTheme.visualDensity ?? theme.visualDensity;
+    final double dimension = switch (tapTargetSize) {
+      MaterialTapTargetSize.padded => kMinInteractiveDimension,
+      MaterialTapTargetSize.shrinkWrap => kMinInteractiveDimension - 8.0,
+    };
 
-    final Set<MaterialState> focusedStates = states..add(MaterialState.focused);
-    final Color effectiveFocusOverlayColor =
-        widget.overlayColor?.resolve(focusedStates) ??
-            widget.focusColor ??
-            themeData.radioTheme.overlayColor?.resolve(focusedStates) ??
-            themeData.focusColor;
-
-    final Set<MaterialState> hoveredStates = states..add(MaterialState.hovered);
-    final Color effectiveHoverOverlayColor =
-        widget.overlayColor?.resolve(hoveredStates) ??
-            widget.hoverColor ??
-            themeData.radioTheme.overlayColor?.resolve(hoveredStates) ??
-            themeData.hoverColor;
-
-    final Set<MaterialState> activePressedStates = activeStates
-      ..add(MaterialState.pressed);
-    final Color effectiveActivePressedOverlayColor =
-        widget.overlayColor?.resolve(activePressedStates) ??
-            themeData.radioTheme.overlayColor?.resolve(activePressedStates) ??
-            effectiveActiveColor.withAlpha(kRadialReactionAlpha);
-
-    final Set<MaterialState> inactivePressedStates = inactiveStates
-      ..add(MaterialState.pressed);
-    final Color effectiveInactivePressedOverlayColor =
-        widget.overlayColor?.resolve(inactivePressedStates) ??
-            themeData.radioTheme.overlayColor?.resolve(inactivePressedStates) ??
-            effectiveActiveColor.withAlpha(kRadialReactionAlpha);
-
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: widget._selected,
-      child: buildToggleable(
-        focusNode: widget.focusNode,
-        autofocus: widget.autofocus,
-        mouseCursor: effectiveMouseCursor,
-        size: size,
-        painter: painter
-          ..position = position
-          ..reaction = reaction
-          ..reactionFocusFade = reactionFocusFade
-          ..reactionHoverFade = reactionHoverFade
-          ..inactiveReactionColor = effectiveInactivePressedOverlayColor
-          ..reactionColor = effectiveActivePressedOverlayColor
-          ..hoverColor = effectiveHoverOverlayColor
-          ..focusColor = effectiveFocusOverlayColor
-          ..splashRadius = widget.splashRadius ??
-              themeData.radioTheme.splashRadius ??
-              kRadialReactionRadius
-          ..downPosition = downPosition
-          ..isFocused = states.contains(MaterialState.focused)
-          ..isHovered = states.contains(MaterialState.hovered)
-          ..activeColor = effectiveActiveColor
-          ..inactiveColor = effectiveInactiveColor,
-      ),
+    return CustomPaint(
+      size: Size.square(dimension) + visualDensity.baseSizeAdjustment,
+      painter: _painter
+        ..position = toggleable.position
+        ..reaction = toggleable.reaction
+        ..reactionFocusFade = toggleable.reactionFocusFade
+        ..reactionHoverFade = toggleable.reactionHoverFade
+        ..activeColor = fill(active)
+        ..inactiveColor = fill(inactive)
+        ..reactionColor = activePressed
+        ..inactiveReactionColor = inactivePressed
+        ..hoverColor = hover
+        ..focusColor = focus
+        ..splashRadius =
+            button.splashRadius ??
+            radioTheme.splashRadius ??
+            kRadialReactionRadius
+        ..downPosition = toggleable.downPosition
+        ..isFocused = states.contains(WidgetState.focused)
+        ..isHovered = states.contains(WidgetState.hovered),
     );
   }
+}
+
+/// The same default colors as Material's own [Radio].
+Color _defaultFill(ThemeData theme, Set<WidgetState> states) {
+  final ColorScheme colors = theme.colorScheme;
+  final bool selected = states.contains(WidgetState.selected);
+  if (!theme.useMaterial3) {
+    if (states.contains(WidgetState.disabled)) {
+      return theme.disabledColor;
+    }
+    return selected ? colors.secondary : theme.unselectedWidgetColor;
+  }
+  if (states.contains(WidgetState.disabled)) {
+    return colors.onSurface.withValues(alpha: 0.38);
+  }
+  if (selected) {
+    return colors.primary;
+  }
+  final bool interacting =
+      states.contains(WidgetState.pressed) ||
+      states.contains(WidgetState.hovered) ||
+      states.contains(WidgetState.focused);
+  return interacting ? colors.onSurface : colors.onSurfaceVariant;
 }

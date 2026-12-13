@@ -1,26 +1,29 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
-const double _kOuterRadius = 10.0;
-const double _kInnerRadius = 6.2;
+const double _kRingRadius = 10.0;
+const double _kRingWidth = 2.0;
+const double _kDotRadius = 6.2;
 
+/// Paints an elegant radio button: a solid dot that is always visible, and a
+/// ring that grows around it as the button becomes selected.
 class RadioButtonPainter extends ToggleablePainter {
   @override
   void paint(Canvas canvas, Size size) {
-    paintRadialReaction(canvas: canvas, origin: size.center(Offset.zero));
+    final Offset center = size.center(Offset.zero);
+    paintRadialReaction(canvas: canvas, origin: center);
 
-    final Offset center = (Offset.zero & size).center;
+    final Color color = Color.lerp(inactiveColor, activeColor, position.value)!;
+    canvas.drawCircle(center, _kDotRadius, Paint()..color = color);
 
-    // Outer circle
-    final Paint paint = Paint()
-      ..color = Color.lerp(inactiveColor, activeColor, position.value)!
-      ..style = PaintingStyle.fill
-      ..strokeWidth = 2.0;
-    canvas.drawCircle(center, _kInnerRadius, paint);
-
-    // Inner circle
     if (!position.isDismissed) {
-      paint.style = PaintingStyle.stroke;
-      canvas.drawCircle(center, _kOuterRadius * position.value, paint);
+      canvas.drawCircle(
+        center,
+        _kRingRadius * position.value,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = _kRingWidth,
+      );
     }
   }
 }

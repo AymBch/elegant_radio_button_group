@@ -1,41 +1,70 @@
-<!-- 
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
+# elegant_radio_button_group
 
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/guides/libraries/writing-package-pages). 
+A radio button for Flutter: a solid dot, with a ring that grows around it when
+it is selected.
 
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-library-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/developing-packages). 
--->
-A Flutter package for new radio button design.
-With Elegant Animation.
+![Selecting different plans with elegant radio buttons](https://raw.githubusercontent.com/AymBch/elegant_radio_button_group/master/doc/demo.gif)
 
-
-## Features
-
-![Screenshot 2021-11-26 115045](https://user-images.githubusercontent.com/75254562/143557574-cc399da1-09bb-4a4c-95ce-072380c07f7b.png)
-![Screenshot 2021-11-26 115126](https://user-images.githubusercontent.com/75254562/143557579-816d07f4-6ac2-47b7-a4d9-622dcac03554.png)
-![Screenshot 2021-11-26 115022](https://user-images.githubusercontent.com/75254562/143557582-f8a97dd7-cfc7-4d58-8705-adce3a894b6b.png)
-
+- Works with Flutter's `RadioGroup`: one `onChanged` for the whole group,
+  arrow-key navigation and screen reader support.
+- Takes its colors from your `ThemeData` and `RadioTheme`, in Material 3 and
+  Material 2.
+- Runs on Android, iOS, web, macOS, Windows and Linux.
 
 ## Usage
 
-TODO: Include short and useful examples for package users. Add longer examples
-to `/example` folder. 
-
-```dart
-              ElegantRadioButton<int>(
-                groupValue: 1,
-                value: 1,
-                onChanged: (value) {
-                  setState(() {
-                    selectedValue = value;
-                  });
-                },
-                fillColor: MaterialStateProperty.all(Colors.red),
-              );
+```sh
+flutter pub add elegant_radio_button_group
 ```
 
+Put the buttons under a `RadioGroup` of the same type:
+
+```dart
+import 'package:elegant_radio_button_group/elegant_radio_button_group.dart';
+
+RadioGroup<int>(
+  groupValue: selected,
+  onChanged: (int? value) => setState(() => selected = value),
+  child: const Column(
+    children: <Widget>[
+      ElegantRadioButton<int>(value: 1),
+      ElegantRadioButton<int>(value: 2),
+      ElegantRadioButton<int>(value: 3, enabled: false),
+    ],
+  ),
+)
+```
+
+Or give each button the selection yourself:
+
+```dart
+ElegantRadioButton<int>(
+  value: 1,
+  groupValue: selected,
+  onChanged: (int? value) => setState(() => selected = value),
+)
+```
+
+### Options
+
+| Parameter | What it does |
+| --- | --- |
+| `activeColor` | Color when selected. |
+| `fillColor` | Color for each state (selected, hovered, disabled...). Wins over `activeColor`. |
+| `overlayColor`, `hoverColor`, `focusColor`, `splashRadius` | The splash around the button. |
+| `toggleable` | Lets the user tap the selected button again to clear it. |
+| `enabled` | Set to `false` to disable one button of a group. |
+| `visualDensity`, `materialTapTargetSize` | Size of the tap target. |
+
+[The example app](https://github.com/AymBch/elegant_radio_button_group/blob/master/example/lib/main.dart)
+shows the buttons in a list where tapping the label also selects.
+
+## Requirements
+
+Flutter 3.47 or later. The package uses
+[`material_ui`](https://pub.dev/packages/material_ui), the new home of Flutter's
+Material library.
+
+If your app still imports `package:flutter/material.dart`, the buttons work, but
+they cannot read that library's theme. Set their colors with `activeColor` or
+`fillColor`.

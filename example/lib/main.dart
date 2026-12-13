@@ -1,86 +1,70 @@
-import 'package:flutter/material.dart';
 import 'package:elegant_radio_button_group/elegant_radio_button_group.dart';
+import 'package:material_ui/material_ui.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+void main() => runApp(const MyApp());
+
+enum Plan { free, pro, team, enterprise }
 
 class MyApp extends StatelessWidget {
-  const MyApp({Key? key}) : super(key: key);
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Elegant Radio button group pacakge expample',
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-      ),
-      home: const MyHomePage(),
+      title: 'Elegant radio buttons',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(colorSchemeSeed: Colors.red),
+      home: const PlanPage(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({Key? key}) : super(key: key);
+class PlanPage extends StatefulWidget {
+  const PlanPage({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<PlanPage> createState() => _PlanPageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  late int? selectedValue;
-  @override
-  void initState() {
-    super.initState();
-    selectedValue = 1;
-  }
+class _PlanPageState extends State<PlanPage> {
+  Plan? _plan = Plan.free;
+
+  void _select(Plan? plan) => setState(() => _plan = plan);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
+      appBar: AppBar(title: const Text('Choose a plan')),
+      body: RadioGroup<Plan>(
+        groupValue: _plan,
+        onChanged: _select,
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
+          children: <Widget>[
             ListTile(
-              leading: ElegantRadioButton<int>(
-                groupValue: selectedValue,
-                value: 1,
-                onChanged: (value) {
-                  setState(() {
-                    selectedValue = value;
-                  });
-                },
-                fillColor: MaterialStateProperty.all(Colors.red),
-              ),
-              title: const Text('Radio button 1'),
+              leading: const ElegantRadioButton<Plan>(value: Plan.free),
+              title: const Text('Free'),
+              onTap: () => _select(Plan.free),
             ),
             ListTile(
-              leading: ElegantRadioButton<int>(
-                groupValue: selectedValue,
-                value: 2,
-                onChanged: (value) {
-                  setState(() {
-                    selectedValue = value;
-                  });
-                },
-                fillColor: MaterialStateProperty.all(const Color(0xFFFF9494)),
-              ),
-              title: const Text('Radio button 2'),
+              leading: const ElegantRadioButton<Plan>(value: Plan.pro),
+              title: const Text('Pro'),
+              onTap: () => _select(Plan.pro),
             ),
             ListTile(
-              leading: ElegantRadioButton<int>(
-                groupValue: selectedValue,
-                value: 3,
-                onChanged: (value) {
-                  setState(() {
-                    selectedValue = value;
-                  });
-                },
-                fillColor: MaterialStateProperty.all(const Color(0xFFFFDCDC)),
+              leading: const ElegantRadioButton<Plan>(
+                value: Plan.team,
+                activeColor: Colors.teal,
               ),
-              title: const Text('Radio button 3'),
+              title: const Text('Team (its own color)'),
+              onTap: () => _select(Plan.team),
+            ),
+            const ListTile(
+              enabled: false,
+              leading: ElegantRadioButton<Plan>(
+                value: Plan.enterprise,
+                enabled: false,
+              ),
+              title: Text('Enterprise (disabled)'),
             ),
           ],
         ),
