@@ -1,3 +1,13 @@
+## 0.2.0
+
+- Adds `ElegantRadioListTile`, a row with a label where tapping anywhere selects
+  it.
+- Adds `ElegantRadioStyle`, to change the size of the dot and ring, the duration
+  and curve of the animation, and to show a check mark or an icon in the dot.
+  Comes with the presets `standard`, `check` and `bouncy`.
+- Adds `groupRegistry` to `ElegantRadioButton`, for widgets that manage the group
+  themselves.
+
 ## 0.1.0
 
 - Fixes the package not compiling on current Flutter versions
