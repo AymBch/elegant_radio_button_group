@@ -1,6 +1,6 @@
 name: elegant_radio_button_group
 description: A radio button with an elegant animated ring around a solid dot. Works with RadioGroup, RadioTheme, Material 3 and keyboard navigation.
-version: 0.1.0
+version: 0.2.0
 repository: https://github.com/AymBch/elegant_radio_button_group
 issue_tracker: https://github.com/AymBch/elegant_radio_button_group/issues
 topics:
@@ -24,5 +24,5 @@ dev_dependencies:
     sdk: flutter
 
 screenshots:
-  - description: Selecting different plans with elegant radio buttons.
+  - description: Selecting plans and styles with elegant radio buttons.
     path: doc/demo.gif

@@ -18,11 +18,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected(), Plan.pro);
 
-    await tester.tap(find.text('Team (its own color)'));
+    await tester.tap(find.text('Team'));
     await tester.pumpAndSettle();
     expect(selected(), Plan.team);
 
-    await tester.tap(find.text('Enterprise (disabled)'));
+    await tester.tap(find.text('Enterprise'));
     expect(selected(), Plan.team);
   });
 }

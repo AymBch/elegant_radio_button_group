@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'callback_registry.dart';
+import 'elegant_radio_style.dart';
 import 'radio_button_painter.dart';
 
 /// A radio button drawn as a solid dot, with a ring that grows around it when
@@ -47,6 +49,8 @@ class ElegantRadioButton<T> extends StatefulWidget {
     this.focusNode,
     this.autofocus = false,
     this.enabled,
+    this.groupRegistry,
+    this.style = ElegantRadioStyle.standard,
   });
 
   /// The value represented by this radio button.
@@ -137,14 +141,25 @@ class ElegantRadioButton<T> extends StatefulWidget {
   /// callback. Set it to false to disable one button of a group.
   final bool? enabled;
 
+  /// The group this button belongs to.
+  ///
+  /// Defaults to the nearest [RadioGroup] of the same type. Only needed by
+  /// widgets that manage the group themselves.
+  final RadioGroupRegistry<T>? groupRegistry;
+
+  /// The shape and animation of this button.
+  final ElegantRadioStyle style;
+
   @override
   State<ElegantRadioButton<T>> createState() => _ElegantRadioButtonState<T>();
 }
 
 class _ElegantRadioButtonState<T> extends State<ElegantRadioButton<T>> {
   FocusNode? _internalFocusNode;
-  late final _StandaloneRegistry<T> _standaloneRegistry =
-      _StandaloneRegistry<T>(this);
+  late final CallbackRegistry<T> _standaloneRegistry = CallbackRegistry<T>(
+    groupValue: () => widget.groupValue,
+    onChanged: () => widget.onChanged!,
+  );
 
   @override
   void dispose() {
@@ -154,7 +169,8 @@ class _ElegantRadioButtonState<T> extends State<ElegantRadioButton<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final RadioGroupRegistry<T>? group = RadioGroup.maybeOf<T>(context);
+    final RadioGroupRegistry<T>? group =
+        widget.groupRegistry ?? RadioGroup.maybeOf<T>(context);
     final bool canChange = group != null || widget.onChanged != null;
     assert(
       widget.enabled != true || canChange,
@@ -183,26 +199,6 @@ class _ElegantRadioButtonState<T> extends State<ElegantRadioButton<T>> {
           _ElegantRadioPaint(button: widget, state: state),
     );
   }
-}
-
-/// Feeds [ElegantRadioButton.groupValue] and [ElegantRadioButton.onChanged] to
-/// a button that has no [RadioGroup] above it.
-class _StandaloneRegistry<T> extends RadioGroupRegistry<T> {
-  _StandaloneRegistry(this._state);
-
-  final _ElegantRadioButtonState<T> _state;
-
-  @override
-  T? get groupValue => _state.widget.groupValue;
-
-  @override
-  ValueChanged<T?> get onChanged => _state.widget.onChanged!;
-
-  @override
-  void registerClient(RadioClient<T> radio) {}
-
-  @override
-  void unregisterClient(RadioClient<T> radio) {}
 }
 
 class _ElegantRadioPaint extends StatefulWidget {
@@ -295,6 +291,13 @@ class _ElegantRadioPaintState extends State<_ElegantRadioPaint> {
       MaterialTapTargetSize.shrinkWrap => kMinInteractiveDimension - 8.0,
     };
 
+    final ElegantRadioStyle style = button.style;
+    final Color activeColor = fill(active);
+    toggleable.positionController.duration = style.duration;
+    toggleable.position
+      ..curve = style.curve
+      ..reverseCurve = style.curve.flipped;
+
     return CustomPaint(
       size: Size.square(dimension) + visualDensity.baseSizeAdjustment,
       painter: _painter
@@ -302,7 +305,12 @@ class _ElegantRadioPaintState extends State<_ElegantRadioPaint> {
         ..reaction = toggleable.reaction
         ..reactionFocusFade = toggleable.reactionFocusFade
         ..reactionHoverFade = toggleable.reactionHoverFade
-        ..activeColor = fill(active)
+        ..style = style
+        ..markColor =
+            ThemeData.estimateBrightnessForColor(activeColor) == Brightness.dark
+            ? Colors.white
+            : Colors.black
+        ..activeColor = activeColor
         ..inactiveColor = fill(inactive)
         ..reactionColor = activePressed
         ..inactiveReactionColor = inactivePressed
